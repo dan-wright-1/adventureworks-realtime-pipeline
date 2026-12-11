@@ -1,0 +1,48 @@
+models:
+  - name: stg_adventure_db__customers    # <-- name of the model
+    columns:  
+      - name: customer_id                # <-- individual column tests
+        data_tests:  
+          - unique                       # <-- two built in tests for customer_id
+          - not_null                     
+      - name: first_name                 # <-- individual column tests
+        data_tests:  
+          - not_null                     # <-- built in test for first_name
+
+  - name: stg_adventure_db__inventory    # <-- now for a different model
+    columns:
+      - name: quantity
+        data_tests:
+          - no_negative_amounts          # <-- this is a custom generic test, defined in:
+                                         #     tests/generic/positive_inventory_values.sql
+  - name: stg_adventure_db__vendors
+    data_tests:
+      - preferred_vendors_credit_check   # <-- this is a model-level generic test, not directed 
+                                         #     at a column. It is defined in:
+                                         #     tests/generic/preferred_vendors_credit_check.sql
+  - name: stg_ecom__email_campaigns
+    tests:
+      - single_conversion_per_order
+    columns:
+      - name: event_id
+        tests:
+          - unique
+      - name: event_type 
+        tests:
+          - accepted_values:
+              values: ['email_opened','add_to_cart','conversion', 'email_clicked']
+      - name: customer_id
+        tests:
+          - relationships:
+              to: ref('stg_adventure_db__customers')
+              field: customer_id
+      - name: order_id
+        tests:
+          - relationships:
+              to: ref('stg_ecom__sales_orders')
+              field: sales_order_id
+  - name: stg_adventure_db__products
+    columns:
+      - name: sell_end_date
+        tests:
+          - column_fully_null

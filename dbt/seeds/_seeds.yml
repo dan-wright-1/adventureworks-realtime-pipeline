@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: measures
+    column_types: 
+      measure_code: STRING
+      measure_name: STRING
+
+  - name: ship_method
+    column_types:
+      ship_method_id: INTEGER
+      name: STRING
+      ship_base: NUMBER(10,2)
+      ship_rate: NUMBER(10,2)

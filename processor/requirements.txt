@@ -1,0 +1,15 @@
+# Dependencies
+pymongo
+psycopg2-binary
+snowflake-connector-python
+pandas
+python-dotenv
+snowflake-sqlalchemy
+sqlalchemy
+dotenv
+
+# Optional: specify versions if needed
+# pymongo==4.6.1
+# psycopg2-binary==2.9.9
+# snowflake-connector-python==3.1.1
+

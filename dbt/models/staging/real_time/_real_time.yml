@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: stg_real_time__sales_orders
+    description: Live orders from PostgreSQL, deduplicated, with line items nested in the historical format.
+    columns:
+      - name: sales_order_id
+        data_tests: [unique, not_null]
+      - name: order_details
+        description: Line items as an array of objects, matching the historical OrderDetails shape.
+        data_tests: [not_null]
+      - name: shipping_method
+        data_tests: [not_null]
+      - name: total_due
+        data_tests: [not_null]
+
+  - name: stg_real_time__chat_logs
+    description: Support chats from MongoDB, deduplicated and standardized.
+    columns:
+      - name: chat_id
+        data_tests: [unique, not_null]
+      - name: ticket_priority
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Low', 'Medium', 'High', 'Critical']
+              config:
+                severity: warn
+
+  - name: sales_by_territory_30d
+    description: Daily orders and sales by territory, last 30 days.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [order_date, territory_id]

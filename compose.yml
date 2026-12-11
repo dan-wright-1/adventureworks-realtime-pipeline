@@ -1,0 +1,79 @@
+services:
+  mongo:
+    platform: linux/amd64
+    container_name: mongo
+    image: mongo:latest
+    volumes:
+      - mongo_data:/data/db
+    restart: on-failure
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    command: ["mongod", "--quiet"]
+  adminer:
+    image: adminer:latest
+    container_name: adminer
+    restart: on-failure
+    ports:
+      - 8080:8080
+  postgres:
+    image: postgres:17
+    platform: linux/amd64
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: transactions
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./processor/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-d", "transactions", "-U", "postgres"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+  generator:
+    image: davidwilson175/adventure-generator
+    container_name: generator
+    environment:
+      - GENERATION_INTERVAL_SEC=10
+      - ORDER_BATCH_SIZE=50
+      # The generator stops itself after this many seconds, which keeps a
+      # forgotten stack from using Snowflake credits all day. 0 = never stop.
+      - GENERATION_MAX_RUNTIME_SEC=${GENERATION_MAX_RUNTIME_SEC:-3600}
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+  processor:
+    build: processor/.
+    env_file:
+      # Optional so the databases and generator can start without it.
+      - path: ./processor/.env.docker
+        required: false
+    container_name: processor
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Folder on your machine holding the Snowflake private key (.p8). Set
+      # SNOWFLAKE_KEY_DIR in a .env file next to this compose file.
+      - ${SNOWFLAKE_KEY_DIR:-./keys}:/keys:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    command: ["python", "main.py", "--env", ".env.docker"]
+
+volumes:
+  mongo_data:
+  postgres_data:
