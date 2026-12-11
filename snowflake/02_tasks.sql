@@ -16,6 +16,9 @@ create or replace task load_raw_tables
     or system$stream_has_data('order_details_stage_files')
     or system$stream_has_data('chat_stage_files')
 as
+-- The $$ quoting lets the Snowflake CLI run this file; without it the CLI
+-- splits the block at every semicolon.
+execute immediate $$
 begin
   -- PURGE deletes each file only after it has loaded, so a file that lands
   -- mid-run is never removed unloaded (the old separate REMOVE task could).
@@ -52,5 +55,6 @@ begin
     union all
     select 'chat_stage', relative_path, metadata$action from chat_stage_files;
 end;
+$$;
 
 alter task load_raw_tables resume;

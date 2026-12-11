@@ -23,7 +23,7 @@ group by state;
 
 -- Warehouse credits in the last day (ACCOUNT_USAGE lags up to ~3 hours).
 -- Run this one as ACCOUNTADMIN: ADVENTURE_ROLE can't see account usage.
-select warehouse_name, sum(credits_used) as credits
-from snowflake.account_usage.warehouse_metering_history
-where warehouse_name = 'ADVENTURE_WH' and start_time > dateadd('day', -1, current_timestamp())
-group by warehouse_name;
+-- select warehouse_name, sum(credits_used) as credits
+-- from snowflake.account_usage.warehouse_metering_history
+-- where warehouse_name = 'ADVENTURE_WH' and start_time > dateadd('day', -1, current_timestamp())
+-- group by warehouse_name;

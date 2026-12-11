@@ -3,5 +3,5 @@
 use role adventure_role;
 use schema adventure_db.raw_ext;
 alter task load_raw_tables suspend;
-alter warehouse adventure_wh suspend;
+-- The warehouse suspends itself after 60 idle seconds.
 show tasks in schema adventure_db.raw_ext;

@@ -10,7 +10,8 @@ renamed as (
         raw:chat_start_time::timestamp as chat_start_time,
         raw:customer_id::integer as customer_id,
         raw:customer_satisfaction_rating::integer as customer_satisfaction_rating,
-        to_timestamp_ltz(raw:last_modified::number / 1000) as last_modified,
+        -- Epoch milliseconds of a local (Denver) time, like the other columns.
+        to_timestamp_ntz(raw:last_modified::number, 3) as last_modified,
         raw:order_date::timestamp as order_date,
         raw:product_id::integer as product_id,
         raw:resolution::string as resolution,

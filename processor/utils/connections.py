@@ -2,6 +2,7 @@
 import os
 import pymongo
 import psycopg2
+from cryptography.hazmat.primitives import serialization
 from snowflake.connector import connect
 
 
@@ -12,6 +13,21 @@ def get_postgres_connection():
         dbname=os.getenv("POSTGRES_DB"),
         user=os.getenv("POSTGRES_USER"),
         password=os.getenv("POSTGRES_PASSWORD")
+    )
+
+def load_private_key(path, password=None):
+    """Read a PEM private key and return it in the DER form the connector takes.
+
+    The connector can read the file itself, but it rejects one that looks
+    writable by others, and Docker Desktop on Windows shows every mounted file
+    that way. Keep the key readable only by you on the host.
+    """
+    with open(path, "rb") as f:
+        key = serialization.load_pem_private_key(f.read(), password.encode() if password else None)
+    return key.private_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
     )
 
 def get_snowflake_connection():
@@ -26,15 +42,15 @@ def get_snowflake_connection():
         warehouse=os.getenv("SNOWFLAKE_WAREHOUSE"),
         database=os.getenv("SNOWFLAKE_DATABASE"),
         schema=os.getenv("SNOWFLAKE_SCHEMA"),
+        # We run no async queries, so always log out when the connection closes.
+        enable_server_session_keep_alive_auto_detection=False,
     )
     if os.getenv("SNOWFLAKE_ROLE"):
         params["role"] = os.getenv("SNOWFLAKE_ROLE")
     key_file = os.getenv("SNOWFLAKE_PRIVATE_KEY_FILE")
     if key_file:
         params["authenticator"] = "SNOWFLAKE_JWT"
-        params["private_key_file"] = key_file
-        if os.getenv("SNOWFLAKE_PRIVATE_KEY_FILE_PWD"):
-            params["private_key_file_pwd"] = os.getenv("SNOWFLAKE_PRIVATE_KEY_FILE_PWD")
+        params["private_key"] = load_private_key(key_file, os.getenv("SNOWFLAKE_PRIVATE_KEY_FILE_PWD"))
     else:
         params["password"] = os.getenv("SNOWFLAKE_PASSWORD")
     return connect(**params)
