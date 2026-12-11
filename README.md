@@ -62,6 +62,8 @@ flowchart LR
 | [`processor/`](processor/) | Python service: extraction (`etl/extract.py`), Snowflake upload (`etl/load.py`), run tracking (`utils/watermark.py`) and the main loop (`main.py`) |
 | [`compose.yml`](compose.yml) | Local environment: PostgreSQL, MongoDB, Adminer, data generator and processor |
 | [`snowflake/`](snowflake/) | Setup, the load task, stop script and evidence queries |
+| [`verify.ps1`](verify.ps1), [`stop.ps1`](stop.ps1) | Check every stage end to end; stop the containers and the load task |
+| [`docs/one-pager.md`](docs/one-pager.md) | How to run, check and stop the pipeline, and its known gaps |
 | [`dbt/models/staging/real_time/`](dbt/models/staging/real_time/) | New models for real-time orders and chat logs |
 | [`dbt/models/staging/ecom/stg_ecom__sales_orders.sql`](dbt/models/staging/ecom/stg_ecom__sales_orders.sql) | Combines historical and real-time orders into one table |
 | [`dbt/models/marts/sales_by_territory_30d.sql`](dbt/models/marts/sales_by_territory_30d.sql) | 30-day daily sales by territory, the dashboard table |
@@ -79,7 +81,8 @@ Requires Docker, Python with `dbt-snowflake`, and a Snowflake account with a key
    - To try only the databases and the data generator, with no Snowflake account: `docker compose up -d generator`, then `docker logs -f generator`.
    - The generator stops itself after an hour so a forgotten stack doesn't use Snowflake credits. Set `GENERATION_MAX_RUNTIME_SEC` in `.env` to change that (`0` = never stop), or run `docker compose up -d generator` to start another hour.
 5. Build and test the dbt models: copy `dbt/profiles.example.yml` to `~/.dbt/profiles.yml`, then `cd dbt && dbt build`
-6. When you're done, run [`stop.ps1`](stop.ps1). It stops the containers and pauses the load task, keeping the local data so the next run picks up where this one ended. `Ctrl+C` alone can leave the containers running in the background, still uploading. Without PowerShell or the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index), run `docker compose down` and then [`snowflake/99_stop.sql`](snowflake/99_stop.sql) in Snowsight. [`snowflake/checks.sql`](snowflake/checks.sql) has the evidence queries (row counts, load lag, task runs, credits).
+6. Check every stage with [`verify.ps1`](verify.ps1): it compares the source databases, the Snowflake stages and raw tables, and the dbt models, and reports PASS, WAIT or FAIL for each. [`docs/one-pager.md`](docs/one-pager.md) lists the same checks to run by hand.
+7. When you're done, run [`stop.ps1`](stop.ps1). It stops the containers and pauses the load task, keeping the local data so the next run picks up where this one ended. `Ctrl+C` alone can leave the containers running in the background, still uploading. Without PowerShell or the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index), run `docker compose down` and then [`snowflake/99_stop.sql`](snowflake/99_stop.sql) in Snowsight. [`snowflake/checks.sql`](snowflake/checks.sql) has the evidence queries (row counts, load lag, task runs, credits).
 
 ### Keeping the warehouse asleep
 
