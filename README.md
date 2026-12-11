@@ -79,7 +79,7 @@ Requires Docker, Python with `dbt-snowflake`, and a Snowflake account with a key
    - To try only the databases and the data generator, with no Snowflake account: `docker compose up -d generator`, then `docker logs -f generator`.
    - The generator stops itself after an hour so a forgotten stack doesn't use Snowflake credits. Set `GENERATION_MAX_RUNTIME_SEC` in `.env` to change that (`0` = never stop), or run `docker compose up -d generator` to start another hour.
 5. Build and test the dbt models: copy `dbt/profiles.example.yml` to `~/.dbt/profiles.yml`, then `cd dbt && dbt build`
-6. When you're done, run [`snowflake/99_stop.sql`](snowflake/99_stop.sql). [`snowflake/checks.sql`](snowflake/checks.sql) has the evidence queries (row counts, load lag, task runs, credits).
+6. When you're done, run [`stop.ps1`](stop.ps1). It stops the containers and pauses the load task, keeping the local data so the next run picks up where this one ended. `Ctrl+C` alone can leave the containers running in the background, still uploading. Without PowerShell or the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index), run `docker compose down` and then [`snowflake/99_stop.sql`](snowflake/99_stop.sql) in Snowsight. [`snowflake/checks.sql`](snowflake/checks.sql) has the evidence queries (row counts, load lag, task runs, credits).
 
 ### Keeping the warehouse asleep
 
