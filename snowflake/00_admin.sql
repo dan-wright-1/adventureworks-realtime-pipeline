@@ -44,3 +44,16 @@ create user if not exists adventure_svc
   default_warehouse = adventure_wh;
 alter user adventure_svc set rsa_public_key = '<paste rsa_key.pub body>';
 grant role adventure_role to user adventure_svc;
+
+-- Lets a Snowsight workspace connect to this GitHub repo and no other. Sign-in
+-- goes through the Snowflake GitHub App, so no token is stored here. Using a
+-- fork? Change the URL.
+create api integration if not exists adventure_git
+  api_provider = git_https_api
+  api_allowed_prefixes = ('https://github.com/dan-wright-1/adventureworks-realtime-pipeline')
+  api_user_authentication = (type = snowflake_github_app)
+  enabled = true;
+grant usage on integration adventure_git to role adventure_role;
+
+-- Check: RESOURCE_MONITOR should be ADVENTURE_RM and OWNER should be ADVENTURE_ROLE.
+show warehouses like 'ADVENTURE_WH';

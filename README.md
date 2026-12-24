@@ -84,6 +84,10 @@ Requires Docker, Python with `dbt-snowflake`, and a Snowflake account with a key
 6. Check every stage with [`verify.ps1`](verify.ps1): it compares the source databases, the Snowflake stages and raw tables, and the dbt models, and reports PASS, WAIT or FAIL for each. [`docs/one-pager.md`](docs/one-pager.md) lists the same checks to run by hand.
 7. When you're done, run [`stop.ps1`](stop.ps1). It stops the containers and pauses the load task, keeping the local data so the next run picks up where this one ended. `Ctrl+C` alone can leave the containers running in the background, still uploading. Without PowerShell or the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index), run `docker compose down` and then [`snowflake/99_stop.sql`](snowflake/99_stop.sql) in Snowsight. [`snowflake/checks.sql`](snowflake/checks.sql) has the evidence queries (row counts, load lag, task runs, credits).
 
+### Working from Snowsight
+
+`00_admin.sql` also creates `ADVENTURE_GIT`, a connection that lets a Snowsight workspace open this repo. To set one up: **Projects » Workspaces**, open the Workspaces menu, choose **From Git repository**, paste the repo URL, pick `ADVENTURE_GIT`, and sign in to GitHub with **OAuth2**. A Git workspace belongs to the person who creates it, so each user makes their own.
+
 ### Keeping the warehouse asleep
 
 The original task ran `COPY INTO` every minute whether or not anything had arrived, which kept an X-Small warehouse running around the clock (about 24 credits a day). Now the processor refreshes each stage's directory table after every upload, and the load task has a `WHEN SYSTEM$STREAM_HAS_DATA(...)` condition. Snowflake evaluates that check without a warehouse, so a minute with no new files costs nothing. The warehouse wakes only when there is data to load, and it suspends after 60 idle seconds.

@@ -1,6 +1,6 @@
 # AdventureWorks pipeline: one-pager
 
-New orders (PostgreSQL) and support chats (MongoDB) flow through a Python processor into Snowflake, where a load task copies them into raw tables and dbt models them into a 30-day sales-by-territory table. Rebuilt in December 2026 on a new Snowflake account.
+New orders (PostgreSQL) and support chats (MongoDB) flow through a Python processor into Snowflake, where a load task copies them into raw tables and dbt models them into a 30-day sales-by-territory table. Rebuilt in December 2026; moved to its current Snowflake account on 2026-12-24.
 
 ## Start, check, stop
 
@@ -29,12 +29,22 @@ Before starting, resume the load task if `stop.ps1` paused it, as ADVENTURE_ROLE
 
 **Reading a WAIT.** Data is in flight: the processor exports every 10 s, the task loads every minute, and dbt only runs when you run it. Run `verify.ps1` again a minute later. A WAIT that never clears while the task is running is a problem.
 
-**Last full run (2026-12-11).** 6,150 orders, 24,234 line items and 123 chats matched between source and Snowflake with no duplicates, and all 15 dbt steps passed. A five-minute test measured a median of 58 s from a new order to Snowflake.
+**Last full run (2026-12-24, after the move).** 6,150 orders, 24,234 line items and 123 chats matched between source and Snowflake with no duplicates, and all 15 dbt steps passed. The lag check reads very high for that reload because the orders were 13 days old. A five-minute live test on 2026-12-11 measured a median of 58 s from a new order to Snowflake.
+
+## Moving to another Snowflake account
+
+The source databases keep every row in local Docker volumes, so a new account can be refilled without reading the old one:
+
+1. Create a new key pair (one per account) and run `snowflake/00_admin.sql` with its public key, as ACCOUNTADMIN.
+2. Set `SNOWFLAKE_ACCOUNT` in `processor/.env.docker` and `SNOWFLAKE_KEY_DIR` in `.env`, then run `01_setup.sql` and `02_tasks.sql`.
+3. With only the databases running (`docker compose up -d postgres mongo`), clear the watermarks: `docker exec postgres psql -U postgres -d transactions -c "delete from processor_metadata"`.
+4. Export everything once: `docker compose run --rm --no-deps -e PROCESSOR_INTERVAL_SEC=0 processor`.
+5. After the next load, run `dbt build` and `verify.ps1`.
 
 ## Where things live
 
 - **Code:** this repo. `processor/` (Python), `snowflake/` (setup, task, stop and check SQL), `dbt/`, `stop.ps1`, `verify.ps1`.
-- **Snowflake:** database `ADVENTURE_DB` (`RAW_EXT` for raw tables and stages, `ANALYTICS` for dbt), warehouse `ADVENTURE_WH` (X-Small, suspends after 60 s), role `ADVENTURE_ROLE`, key-pair user `ADVENTURE_SVC`, resource monitor `ADVENTURE_RM` (5 credits a month).
+- **Snowflake:** database `ADVENTURE_DB` (`RAW_EXT` for raw tables and stages, `ANALYTICS` for dbt), warehouse `ADVENTURE_WH` (X-Small, suspends after 60 s), role `ADVENTURE_ROLE`, key-pair user `ADVENTURE_SVC`, resource monitor `ADVENTURE_RM` (5 credits a month), GitHub connection `ADVENTURE_GIT` for a Snowsight Git workspace (see the README).
 - **Settings and secrets (not committed):** `processor/.env.docker`, `.env` (`SNOWFLAKE_KEY_DIR`), and the private key in that folder.
 
 ## Known gaps
