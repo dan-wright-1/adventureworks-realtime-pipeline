@@ -50,7 +50,10 @@ grant role adventure_role to user adventure_svc;
 -- fork? Change the URL.
 create api integration if not exists adventure_git
   api_provider = git_https_api
-  api_allowed_prefixes = ('https://github.com/dan-wright-1/adventureworks-realtime-pipeline')
+  api_allowed_prefixes = (
+    'https://github.com/dan-wright-1/adventureworks-realtime-pipeline',
+    'https://github.com/dan-wright-1/adventureworks-realtime-pipeline.git'  -- GitHub's Clone button adds .git
+  )
   api_user_authentication = (type = snowflake_github_app)
   enabled = true;
 grant usage on integration adventure_git to role adventure_role;
