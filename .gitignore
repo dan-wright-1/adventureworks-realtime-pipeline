@@ -19,3 +19,4 @@ keys/
 *.p8
 .env
 profiles.yml
+dbt/.user.yml
