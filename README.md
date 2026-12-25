@@ -2,7 +2,7 @@
 
 A full data pipeline that moves live order and customer-support data from operational databases into a Snowflake warehouse, then uses dbt to combine it with historical sales data for reporting.
 
-**Stack:** Python · Docker Compose · PostgreSQL · MongoDB · Snowflake · dbt · SQL
+**Stack:** Python · Docker Compose · PostgreSQL · MongoDB · Snowflake · dbt · Streamlit · SQL
 
 > Built as the final project (Milestone 1) for IS 566: Data Engineering at BYU. The course supplied the starter code (project scaffolding and parts of the processor) and the data generator image.
 
@@ -44,6 +44,12 @@ flowchart LR
 3. **Load:** a Snowflake task checks every minute and, only when new files have arrived, copies them into raw tables and purges them from the stage.
 4. **Transform:** dbt models clean the raw data and rebuild each order's line items as a nested array that matches the historical format. The real-time orders are then combined with the historical ones, so the existing models, tests and reports work on both without changes.
 
+## Dashboard
+
+A Streamlit app that runs inside Snowflake, on the tables dbt builds:
+
+![Sales dashboard: total sales, orders and average order, sales by order date, sales by territory and channel, and support chats](screenshots/dashboard.png)
+
 ## Technical highlights
 
 - **Incremental extraction.** Each source keeps its own record of the last row it exported, so every run moves only new or changed data.
@@ -67,6 +73,7 @@ flowchart LR
 | [`dbt/models/staging/real_time/`](dbt/models/staging/real_time/) | New models for real-time orders and chat logs |
 | [`dbt/models/staging/ecom/stg_ecom__sales_orders.sql`](dbt/models/staging/ecom/stg_ecom__sales_orders.sql) | Combines historical and real-time orders into one table |
 | [`dbt/models/marts/sales_by_territory_30d.sql`](dbt/models/marts/sales_by_territory_30d.sql) | 30-day daily sales by territory, the dashboard table |
+| [`dashboard/`](dashboard/), [`deploy-dashboard.ps1`](deploy-dashboard.ps1) | Sales dashboard (Streamlit in Snowflake) over the dbt models, and the script that deploys it |
 | [`dbt/models/intermediate/`](dbt/models/intermediate/) | Downstream models over the historical data (need the course database) |
 | [`dbt/tests/generic/`](dbt/tests/generic/) | Custom dbt data tests |
 
@@ -82,7 +89,8 @@ Requires Docker, Python with `dbt-snowflake`, and a Snowflake account with a key
    - The generator stops itself after an hour so a forgotten stack doesn't use Snowflake credits. Set `GENERATION_MAX_RUNTIME_SEC` in `.env` to change that (`0` = never stop), or run `docker compose up -d generator` to start another hour.
 5. Build and test the dbt models: copy `dbt/profiles.example.yml` to `~/.dbt/profiles.yml`, then `cd dbt && dbt build`
 6. Check every stage with [`verify.ps1`](verify.ps1): it compares the source databases, the Snowflake stages and raw tables, and the dbt models, and reports PASS, WAIT or FAIL for each. [`docs/one-pager.md`](docs/one-pager.md) lists the same checks to run by hand.
-7. When you're done, run [`stop.ps1`](stop.ps1). It stops the containers and pauses the load task, keeping the local data so the next run picks up where this one ended. `Ctrl+C` alone can leave the containers running in the background, still uploading. Without PowerShell or the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index), run `docker compose down` and then [`snowflake/99_stop.sql`](snowflake/99_stop.sql) in Snowsight. [`snowflake/checks.sql`](snowflake/checks.sql) has the evidence queries (row counts, load lag, task runs, credits).
+7. Put the dashboard in Snowflake with [`deploy-dashboard.ps1`](deploy-dashboard.ps1), then open it in Snowsight under **Projects » Streamlit » Adventure Works sales** (as ADVENTURE_ROLE or a role above it). It shows what the last `dbt build` modeled: after another build, click **Refresh**. Run the script again only when the app itself changes.
+8. When you're done, run [`stop.ps1`](stop.ps1). It stops the containers and pauses the load task, keeping the local data so the next run picks up where this one ended. `Ctrl+C` alone can leave the containers running in the background, still uploading. Without PowerShell or the [Snowflake CLI](https://docs.snowflake.com/en/developer-guide/snowflake-cli/index), run `docker compose down` and then [`snowflake/99_stop.sql`](snowflake/99_stop.sql) in Snowsight. [`snowflake/checks.sql`](snowflake/checks.sql) has the evidence queries (row counts, load lag, task runs, credits).
 
 ### Working from Snowsight
 

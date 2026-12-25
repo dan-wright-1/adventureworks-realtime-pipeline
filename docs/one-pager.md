@@ -8,6 +8,7 @@ New orders (PostgreSQL) and support chats (MongoDB) flow through a Python proces
 docker compose up --build -d     # start: databases, generator, processor
 .\verify.ps1                      # check every stage (PASS / WAIT / FAIL)
 cd dbt; dbt build; cd ..          # refresh the models and run their 9 tests
+.\deploy-dashboard.ps1            # create or update the Snowflake dashboard
 .\stop.ps1                        # stop the containers and pause the load task
 ```
 
@@ -45,6 +46,7 @@ The source databases keep every row in local Docker volumes, so a new account ca
 
 - **Code:** this repo. `processor/` (Python), `snowflake/` (setup, task, stop and check SQL), `dbt/`, `stop.ps1`, `verify.ps1`.
 - **Snowflake:** database `ADVENTURE_DB` (`RAW_EXT` for raw tables and stages, `ANALYTICS` for dbt), warehouse `ADVENTURE_WH` (X-Small, suspends after 60 s), role `ADVENTURE_ROLE`, key-pair user `ADVENTURE_SVC`, resource monitor `ADVENTURE_RM` (5 credits a month), GitHub connection `ADVENTURE_GIT` for a Snowsight Git workspace (see the README).
+- **Dashboard:** Streamlit in Snowflake app `ADVENTURE_DB.ANALYTICS.SALES_DASHBOARD`, from `dashboard/`. In Snowsight: Projects » Streamlit. It shows the last `dbt build`; nothing rebuilds the models on a schedule. It runs on `ADVENTURE_WH`, which stays awake while the page is open, so close the tab when you're done.
 - **Settings and secrets (not committed):** `processor/.env.docker`, `.env` (`SNOWFLAKE_KEY_DIR`), and the private key in that folder.
 
 ## Known gaps
